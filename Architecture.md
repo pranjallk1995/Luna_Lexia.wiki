@@ -1,0 +1,172 @@
+## How a document is processed
+
+```text
+Upload (UI, MCP tool, upload link, or HTTP API)
+  -> convert    a Word or Excel file becomes a PDF (LibreOffice), stored as that PDF
+  -> unlock     a password-protected PDF is opened with its password and stored unlocked
+  -> Docling    text layer, OCR for scanned pages, tables as Markdown, one entry per page
+  -> classify   Pydantic AI agent: doc_type, title, summary, tags, confidence
+  -> extract    Pydantic AI agent with the doc_type's schema as constrained JSON output
+  -> validate   Pydantic schema checks (retried with the errors fed back to the model),
+                then business rules that produce review flags
+  -> store      file in the document volume, record and page text in PostgreSQL
+```
+
+Parsing through tagging runs in `mcp/app/services/pipeline.py`. When
+extraction from the parsed text fails, or the document has no readable text,
+extraction is tried from page images; a document read that way is flagged for
+review.
+
+- **LibreOffice** (headless, in the backend image) converts Word (DOCX, DOC)
+  and Excel (XLSX, XLS) files to PDF, the way Drive exports Google Docs and
+  Sheets, so they are previewed, read, and shown to the model like any PDF.
+  Each sheet becomes one page, so wide sheets are not split. The file is
+  stored as `<name>.pdf`; the conversion is reproducible, so uploading the same
+  file again is reported as a duplicate. Password-protected Word and Excel
+  files are refused with a request to save them without the password.
+- **Docling** turns PDFs and photos into Markdown page by page, so scans become
+  text (RapidOCR) and every page stays citable. If Docling fails, the PDF's own
+  text layer is used so an upload is never lost. Docling pads table cells to
+  align columns and repeats merged cells in every column they span; Lexia
+  strips both, which shrank a Form 16 from 152,852 to 23,621 characters, so all
+  its pages now fit in the text the model reads.
+- **Pydantic AI** runs two agents on Luna Sentia's model. A schema violation is
+  sent back to the model with the validation errors for another attempt.
+  Lexia talks to Ollama's native `/api/chat` endpoint through a small adapter
+  (`mcp/app/integrations/ollama.py`): Ollama's OpenAI-compatible endpoint
+  ignores per-request options and would cap every request at a 4,096-token
+  context, too small for a multi-page Form 16.
+- **Review flags** come from business rules, not model retries, because asking a
+  small model to make printed numbers agree invites it to invent them. Flagged
+  documents carry the `needs review` tag until the details are corrected or
+  marked reviewed.
+
+Fields are nullable: a value that is not printed stays `null` and is never
+guessed. Validators accept the formats Indian documents print (`1,23,456.00`,
+`31/03/2025`, `FY 2024-2025`, masked PANs) and normalize them. Dates are copied
+from the document as printed and parsed by the schema, which proved far more
+reliable than asking a 7B model to reformat them.
+
+## Document types
+
+| `doc_type` | Examples | Key details extracted | Business rules |
+| --- | --- | --- | --- |
+| `payslip` | Monthly salary slip | Employer, employee, PAN, UAN, pay period, earnings and deduction lines, gross, deductions, TDS, PF, net pay | Gross − deductions = net pay; lines add up to totals; valid PAN |
+| `form_16` | Form 16 Part A and B | Employer TAN/PAN, employee PAN, AY/FY, regime, quarterly TDS, salary under 17(1)–(3), section 10 exemptions, standard deduction, Chapter VI-A deductions, taxable income, tax, cess, net tax payable | Quarterly TDS = total; salary head and tax computations add up; AY follows FY; employee PAN present |
+| `tax_statement` | Form 26AS, AIS, TIS, yearly tax computation sheets | TDS entries by deductor and section, TCS, advance and self-assessment tax, reported salary, interest, dividends; computed income and tax | TDS entries add up to the total |
+| `itr_acknowledgement` | ITR-V, return summary | ITR form, AY, acknowledgement number, filing date and section, income, tax paid, refund or balance | Not both a refund and tax due |
+| `bank_statement` | Savings or current account statement | Bank, holder, account (last 4), IFSC, period, opening and closing balance, totals, interest, up to 100 transactions | Opening + credits − debits = closing; running balance per transaction; dates within the period |
+| `credit_card_statement` | Card bill | Issuer, card (last 4), statement and due dates, total and minimum due, credit limit, up to 100 transactions | Minimum due ≤ total due; due date after statement date |
+| `invoice` | Invoices, receipts, utility and telecom bills | Vendor and GSTIN, invoice number and date, category, line items, CGST/SGST/IGST, total, payment status | Subtotal − discount + tax = total; GST parts = total tax; lines = subtotal |
+| `rent_receipt` | HRA rent receipts | Landlord and PAN, tenant, address, period, monthly rent, amount | Landlord PAN required above ₹1,00,000 annual rent |
+| `investment_proof` | 80C/80D/80G proofs: insurance, ELSS, PPF, NPS, tuition, donations | Kind, section, provider, policy or account, payment date, amount, eligible deduction | — |
+| `loan_statement` | Loan agreements, sanction letters, repayment schedules, interest certificates | Lender, borrowers, loan type, agreement date, amount, rate, tenure, EMI and its first and last dates, principal and interest paid, outstanding | EMIs × tenure cover the loan amount |
+| `capital_gains_statement` | Broker, AMC, CAMS, or KFintech gains statement | FY, short- and long-term gains, entries by security | Short + long term = total gain |
+| `identity_document` | PAN, Aadhaar, passport, licence, voter ID | Holder, number, date of birth, issue and expiry dates | Not expired |
+| `offer_letter` | Job offers | Employer, designation, location, offer and joining dates, annual CTC, fixed and variable pay, bonuses, stock grant, CTC components, probation, notice period | Components add up to the CTC; joining after the offer |
+| `employment_letter` | Appointment, experience, relieving, service certificate, resignation, promotion, increment letters | Letter kind, employer, employee and ID, designation, employment dates, reason, revised CTC, signatory | — |
+| `resume` | Resumes and CVs | Name, contact details, headline, experience years, roles (employer, title, months), education, skills, certifications, links | — |
+| `educational_certificate` | Degrees, marksheets, transcripts, SSC/HSC certificates, leaving certificates, hall tickets, score cards | Kind, holder, institution, board or university, program, semester, seat number, result, CGPA, percentage, issue date | Percentage within 0–100; CGPA within its scale; a degree has no semester |
+| `recognition` | Awards, appreciation, recommendations, course certificates | Kind, title, recipient, organization, author, date, period | — |
+| `rental_agreement` | Lease or leave-and-licence agreements | Landlord and PAN, tenants, address, term, lock-in, rent, maintenance, deposit, escalation, registration | Landlord PAN required above ₹1,00,000 annual rent |
+| `insurance_policy` | Health, life, motor, home, travel policy schedules | Kind, insurer, policy number, policyholder, insured, nominee, period, sum insured, IDV, vehicle, premium and GST | Premium + GST = total; policy not lapsed; a policy naming a vehicle is a motor policy |
+| `vehicle_registration` | Vehicle RC | Registration number, owner, class, maker, model, fuel, chassis and engine numbers, validity, RTO, financier | Registration not expired |
+| `bank_account_proof` | Cancelled cheques, cheque books, passbook front pages, bank letters | Bank, holder, account (last 4), type, IFSC, MICR, branch | Valid IFSC |
+| `provident_fund_document` | UAN card, PF Form 11 and Form 2, EPS and gratuity forms, PF passbook | Kind, member, UAN, PF account, establishment, joining date, nominees and shares, balances | Nominee shares total 100%; passbooks show a balance |
+| `legal_document` | Legal notices, NDAs, contracts, affidavits, powers of attorney, court orders | Kind, parties, advocate, date, reference, subject, demands, deadline, amount claimed, effective dates | — |
+| `medical_record` | Medical and fitness reports, prescriptions, lab reports, discharge summaries, bills | Kind, patient, provider, doctor, date, purpose, findings, fitness, amount paid | — |
+| `other` | Anything else, such as onboarding and verification forms and cover letters | Issuer, recipient, date, reference, key amounts and dates | — |
+
+Every type also gets generic checks: `*_from` dates before `*_to` dates, PAN,
+TAN, GSTIN, and IFSC formats, and the type's key amount being present (for
+types where every such document has one). Identity, education, career, legal,
+medical, vehicle, PF, and bank-proof documents are not given a financial year
+from their dates, so a 2017 marksheet is not tagged `fy 2017-18`. The
+full JSON schema of each type is available from `list_document_types` and
+`GET /api/document-types`. Schemas live in `mcp/app/core/schemas.py`; bump
+`SCHEMA_VERSION` after changing one so `start_reanalysis` re-extracts older
+records.
+
+Each record also stores indexed key facts: `financial_year` (the Indian
+April–March year, from the document's own FY, its AY minus one, or its date),
+`document_date`, `issuer`, and `primary_amount` (net pay, total TDS, closing
+balance, invoice total, and so on). Every document is tagged with its type and
+`fy 2024-25`-style year.
+
+## Luna Fiora integration
+
+Fiora reads Lexia over the shared Docker network with the private
+`LUNALEXIA_API_TOKEN`, the same way Vita reads Visia's catalog. Unlike Visia's
+image metadata, document metadata holds PANs and salaries, so **every
+metadata route requires the token**:
+
+```sh
+curl -H "Authorization: Bearer $LUNALEXIA_API_TOKEN" \
+  "http://luna-lexia-mcp:8000/api/metadata?doc_type=payslip&doc_type=form_16&financial_year=2024-25"
+```
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/metadata?doc_type=…&financial_year=…` | Visible documents with their `extracted` details and `review_flags` (repeat `doc_type` for several) |
+| `GET /api/document-types` | Every type with its field schema |
+| `GET /api/documents/{name}` | One document's full record and file properties |
+| `GET /api/documents/{name}/text?first_page=&last_page=` | Parsed Markdown per page |
+| `GET /api/public/documents/{document_id}` | The original file, by immutable ID (open, unguessable link) |
+
+Treat documents with `review_flags` as unconfirmed, and read `null` fields as
+"not printed", not zero. Store the immutable `document_id` (or `public_url`)
+rather than the filename when linking a Fiora record to its supporting document.
+
+## Luna ecosystem
+
+![Luna ecosystem architecture](https://github.com/pranjallk1995/Luna_Lexia/raw/main/docs/luna-ecosystem.svg)
+
+Every Luna app is a Streamlit UI plus a FastMCP service on Luna Sentia's
+`luna_sentia_network`: its data lives in Sentia's PostgreSQL, people sign in
+through Sentia's `auth`, and model calls go to Sentia's Ollama. Orange lines are
+Visia image URLs that other apps use: food images for Vita and room images for
+Lumia. Grey dashed lines are planned links into Fiora: tax details from Lexia,
+and transaction image and icon URLs from Visia.
+
+## Semantic search and answers (RAG)
+
+Lexia keeps an embedding index of every document in Luna Sentia's PostgreSQL
+(pgvector), so assistants can retrieve the passages that answer a question
+rather than whole documents.
+
+```text
+document -> passages -> embeddings (Sentia's EMBEDDING_MODEL) -> document_chunks (pgvector, HNSW)
+question -> embedding + full-text query -> cosine similarity and text rank -> fused ranking -> passages
+                                                                      ask_documents -> local model -> cited answer
+```
+
+- **Passages.** Each document gets one *overview* passage (title, type, issuer,
+  financial year, summary, and every extracted field) plus each page's parsed
+  text in windows of about 1,200 characters overlapping by 200, cut at line
+  breaks, with table padding removed. Each passage is embedded with a line
+  naming its document and page, so it keeps its context.
+- **Embeddings.** `EMBEDDING_MODEL` (`qwen3-embedding:0.6b`, 1,024 dimensions,
+  pulled by Sentia) turns passages into unit-length vectors. Questions are
+  embedded with a one-line retrieval instruction, as the model expects.
+- **Indexing.** A background worker embeds any document whose title, summary,
+  extracted details, or text changed, within about 10 seconds of an upload or
+  edit; uploads never wait for it. Changing `EMBEDDING_DIMENSIONS` rebuilds the
+  index.
+- **Similarity.** Passages are compared by **cosine similarity**, computed as
+  `1 - (embedding <=> query)` with pgvector's cosine distance and served by an
+  **HNSW** approximate-nearest-neighbour index (`vector_cosine_ops`), with
+  iterative scans so type and year filters still return enough passages.
+- **Hybrid ranking.** The default `hybrid` mode also ranks passages with
+  PostgreSQL full-text search (`ts_rank_cd`, matching any word of the
+  question), then fuses both lists with **Reciprocal Rank Fusion**: a passage
+  scores `1 / (60 + rank)` in each list it appears in, and the sums decide the
+  order. Meaning-based matching finds "tax deducted" in a Form 16; the text side
+  keeps exact identifiers such as a PAN or policy number.
+- **Answers.** `ask_documents` gives the best passages, numbered, to the local
+  `DOCUMENT_MODEL` and asks for an answer that cites them as `[n]`, names the
+  document and period of each figure, and says when the answer is not there.
+  `cited` reports whether it did. A 7B model can still misread tables, so an
+  assistant that can read passages itself should prefer
+  `semantic_search_documents`.
+- **Privacy.** Hidden documents are never searched, and everything, embedding
+  and answering included, runs locally in Luna Sentia.

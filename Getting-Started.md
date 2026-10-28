@@ -1,0 +1,175 @@
+## Start
+
+Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until it is healthy. Sentia runs
+the PostgreSQL server that holds Lexia's `lunalexia` database, serves the models,
+and creates the shared `luna_sentia_network` every Luna app joins. Lexia has no
+database of its own: started before Sentia is healthy, it cannot reach its
+data and keeps restarting until it can.
+
+```sh
+cd ../Luna_Sentia
+docker compose up -d --wait postgres ollama adminer
+docker compose run --rm postgres-init   # creates the lunalexia role and database
+docker compose ps                       # postgres and ollama must show (healthy)
+```
+
+See [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia#is-sentia-healthy) if they do not.
+Or start Sentia and every app in order with `../luna.sh start` (Lexia is part
+of the default app list).
+
+Create a private `.env` from `.env.example`:
+
+```dotenv
+# Must equal LUNALEXIA_DB_PASSWORD in Luna_Sentia/.env
+POSTGRES_PASSWORD=replace-with-a-private-database-password
+DOCUMENT_MODEL=qwen3-vl:8b-instruct
+PAGE_IMAGES_WITH_TEXT=true
+DOCLING_DEVICE=auto
+LUNALEXIA_PUBLIC_BASE_URL=
+LUNALEXIA_API_TOKEN=replace-with-a-random-value-of-at-least-32-characters
+LUNALEXIA_ALLOWED_EMAILS=you@example.com
+MCP_PUBLIC_URL=http://localhost:18004
+```
+
+`LUNALEXIA_API_TOKEN` is a shared secret between the UI, the MCP server, and
+peer apps such as Fiora. Generate it with `openssl rand -hex 32`.
+`LUNALEXIA_PUBLIC_BASE_URL` is optional: without it documents have no
+`public_url`, and ZIP download and upload links are unavailable; set it (here or
+with the `set_public_base_url` tool) to the public HTTPS origin of the MCP server
+to enable them.
+
+### Sign-in
+
+Lexia signs people in through Luna Sentia's single sign-on: one Google sign-in at
+Sentia opens every Luna app, and **Sign out** in any app signs out of all of them.
+Lexia's UI needs no Google client of its own. Set in `.env`:
+
+- `LUNA_SSO_URL`: Sentia's public sign-on address (`SENTIA_AUTH_PUBLIC_URL` in
+  Sentia's `.env`), for example `https://auth.lunaapps.fyi`.
+- `LUNA_SSO_INTERNAL_URL`: `http://luna-sentia-auth:8000`, where Lexia checks
+  sessions over `luna_sentia_network`.
+- `LUNALEXIA_ALLOWED_EMAILS`: the accounts allowed into Lexia, checked
+  after Sentia confirms who is signed in.
+
+Sentia's auth service must be healthy before Lexia can sign anyone in; see
+[Single sign-on](https://github.com/pranjallk1995/Luna_Sentia#single-sign-on) for its setup.
+
+Start Luna Lexia:
+
+```sh
+docker compose up --build
+```
+
+The first build downloads PyTorch for CUDA 13.0 and Docling's layout, table, and
+OCR models, and LibreOffice for Word and Excel files, into the image (about
+12.3 GB), so uploads never wait on downloads and
+parsing works without internet access.
+
+- UI: <http://127.0.0.1:18505>
+- Service health: <http://127.0.0.1:18004/health>
+- MCP endpoint: <http://127.0.0.1:18004/mcp>
+
+| Setting | Default |
+| --- | --- |
+| Database | `lunalexia` |
+| Username | `lunalexia` |
+| Password | `lunalexia-dev` |
+| Database host inside Docker | `luna-sentia-db` |
+
+Analysis takes about 10–40 seconds per document, almost all of it the two model
+calls to Sentia; Docling parses a page in well under a second on the GPU. Inspect
+the database with
+[Adminer in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia#database-ui)
+using server `luna-sentia-db`.
+
+### GPU parsing
+
+The MCP service is given the GPU (`gpus: all`), and Docling runs its layout,
+table, and OCR models there. `DOCLING_DEVICE` selects the device: `auto` (the
+default) uses a CUDA GPU when one is visible and the CPU otherwise, while `cuda`
+or `cpu` force one. On an RTX 5070, a scanned page takes about 0.4 s instead of
+2 s on the CPU and a text PDF about 15 times less, using under 1 GB of GPU
+memory beside Ollama's model. On a machine without an NVIDIA GPU, remove
+`gpus: all` from the `mcp` service; parsing then runs on the CPU.
+
+### Model and context
+
+`DOCUMENT_MODEL` (`qwen3-vl:8b-instruct`) must be listed in Sentia's `SENTIA_MODELS`.
+Use the `-instruct` tag: plain `qwen3-vl:8b` is the thinking variant, which
+reasons at length before every reply and ignores Lexia's JSON schema while it does.
+Lexia asks Ollama for a 16,384-token context per request (`context_tokens` in
+`mcp/app/core/config.py`) and sends at most 24,000 characters of document text.
+With `PAGE_IMAGES_WITH_TEXT=true` (the default), images of the first three pages
+go beside that text, so the model sees which label each value is printed under;
+set it to `false` for faster, text-only analysis. Visia and Fiora use the same
+model, so Ollama keeps one model loaded for all three apps.
+
+A PAN, TAN, GSTIN, or IFSC that does not have its official format is sent back
+to the model once to be re-read; if it is still malformed, the document keeps it
+and is flagged for review.
+
+### Long statements
+
+One reply cannot hold a statement with many rows: a mutual fund capital gains
+report with 88 trades needs about 12,000 tokens, beyond both the reply limit and
+the context. Capital gains, bank, credit card, and tax statements and invoices
+name their row list (`ROWS_FIELD`). When a document has more than
+`EXTRACTION_ROWS_PER_CALL` (25) rows, the summary fields are read from the text
+with the rows left out (plus the page images), then the rows are read 25 at a
+time with their column header and merged. Rows come from Docling's tables or,
+when it finds more of them, from the PDF's text layer, since Docling can merge
+the rows of a dense table while a text layer prints one line per row. Any
+amount the model returns that is not printed in its row (a per-unit gain it
+worked out, say) is cleared, and capital gains statements are flagged when
+their rows do not add up to the printed total (or to short- plus long-term
+gains when no total is printed).
+
+### Overlapping parsing with the model
+
+Ollama runs one Qwen3-VL request at a time, so Lexia keeps the model busy
+instead: re-analysis and bulk imports prepare the next document (download,
+Docling, page images) on a background thread while the current one waits on the
+model (`DocumentPipeline.prefetch`). Drive downloads still run one at a time,
+because the Drive client is not thread-safe.
+
+### Google Drive import
+
+Drive import needs a Google OAuth client, set as `DRIVE_CLIENT_ID` and
+`DRIVE_CLIENT_SECRET` in `.env`; Sentia's sign-on client works. In Google Cloud,
+on that client's project:
+1. Enable the **Google Drive API**.
+2. Add `<MCP_PUBLIC_URL>/api/drive/callback` to the client's redirect URIs.
+3. Set the consent screen to **In production** (in *Testing*, Google expires the token after 7 days).
+
+Then choose **Upload → Google Drive → Connect Google Drive**. Changing
+`LUNALEXIA_API_TOKEN` disconnects Drive.
+
+### How bulk imports run and resume
+
+Drive folder imports and bulk uploads become background jobs in
+`mcp/app/services/imports.py`, run one at a time because Docling and the model
+share the GPU (the next file is downloaded and parsed while the current one is
+analyzed; see [Overlapping parsing with the model](#overlapping-parsing-with-the-model)). Each file is inspected (skipped if it was imported before and is
+unchanged, or is not a PDF, image, or Word or Excel file), downloaded, uploaded through the normal
+analysis pipeline, and recorded in `import_items` with its outcome and its
+position in the job.
+
+Resuming needs no extra machinery, because the database already holds the state:
+- `import_jobs.request` stores what the job was asked to do. Once a Drive folder
+  is listed, its file list replaces the request, so the folder is never listed twice.
+- `import_items` records every finished file by position.
+
+On startup, every job still `queued`, `listing`, or `running` is queued again,
+oldest first. It skips each recorded position and starts over only the file that
+was in progress; if that file's upload had already finished, duplicate detection
+(by content hash) stops a second copy.
+
+While a job runs, `import_jobs.current_item` and `current_started_at` name the
+file in progress, so the UI and `get_import_job` can show it and how long it has
+taken. When a job finishes, its stored request (which may hold Base64 uploads)
+is cut down to the items of its `failed` files, or cleared if none failed; a
+folder whose listing failed keeps its request. `retry_import_job` (or **Retry**
+in the UI) queues those as a new job with their original type and password, and
+marks the old job retried so it is not queued twice. Jobs that finished before
+this keep only their recorded Drive file IDs and URLs, which are retried
+without a forced type.
