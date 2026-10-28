@@ -1,9 +1,9 @@
-**[Luna Lexia](Home)**
+**[Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia/wiki)**
 
-- [Getting Started](Getting-Started)
-- [Architecture](Architecture)
-- [MCP tools](MCP-Tools)
-- [Development](Development)
+- [Getting Started](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started)
+- [Architecture](https://github.com/pranjallk1995/Luna_Lexia/wiki/Architecture)
+- [MCP tools](https://github.com/pranjallk1995/Luna_Lexia/wiki/MCP-Tools)
+- [Development](https://github.com/pranjallk1995/Luna_Lexia/wiki/Development)
 
 **Luna apps**
 

@@ -39,7 +39,7 @@ to copy the owner's PAN from one rental agreement into the others, corrects the
 extracted details of all five agreements; their review warnings clear, and the
 original PDFs are untouched. Personal details in the screenshot are blurred.
 
-> **Requires Luna Sentia, running and healthy:** Luna Lexia keeps its data in Luna Sentia's PostgreSQL (`luna-sentia-db`) and joins Sentia's `luna_sentia_network`; it has no database of its own. Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until its `postgres` and `ollama` services report healthy, as described under [Start](Getting-Started#start). Sentia also serves the model: Lexia uses `qwen3-vl:8b-instruct` by default, which Sentia pulls with its other models.
+> **Requires Luna Sentia, running and healthy:** Luna Lexia keeps its data in Luna Sentia's PostgreSQL (`luna-sentia-db`) and joins Sentia's `luna_sentia_network`; it has no database of its own. Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until its `postgres` and `ollama` services report healthy, as described under [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Sentia also serves the model: Lexia uses `qwen3-vl:8b-instruct` by default, which Sentia pulls with its other models.
 
 ## Web UI
 
@@ -57,7 +57,7 @@ locked PDFs with a password. It accepts PDFs, photos, and Word and Excel files.
 
 ## In this wiki
 
-- [Getting Started](https://github.com/pranjallk1995/Luna_Lexia/blob/main/Getting-Started)
-- [Architecture](https://github.com/pranjallk1995/Luna_Lexia/blob/main/Architecture)
-- [MCP tools](https://github.com/pranjallk1995/Luna_Lexia/blob/main/MCP-Tools)
-- [Development](https://github.com/pranjallk1995/Luna_Lexia/blob/main/Development)
+- [Getting Started](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started)
+- [Architecture](https://github.com/pranjallk1995/Luna_Lexia/wiki/Architecture)
+- [MCP tools](https://github.com/pranjallk1995/Luna_Lexia/wiki/MCP-Tools)
+- [Development](https://github.com/pranjallk1995/Luna_Lexia/wiki/Development)
