@@ -82,15 +82,24 @@ the database with
 [Adminer in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia#database-ui)
 using server `luna-sentia-db`.
 
-### GPU parsing
+### GPU parsing (optional)
 
-The MCP service is given the GPU (`gpus: all`), and Docling runs its layout,
+A GPU is not required: without one, Docling parses on the CPU. The MCP service is
+given the GPU (`gpus: all`), and Docling runs its layout,
 table, and OCR models there. `DOCLING_DEVICE` selects the device: `auto` (the
 default) uses a CUDA GPU when one is visible and the CPU otherwise, while `cuda`
 or `cpu` force one. On an RTX 5070, a scanned page takes about 0.4 s instead of
-2 s on the CPU and a text PDF about 15 times less, using under 1 GB of GPU
-memory beside Ollama's model. On a machine without an NVIDIA GPU, remove
-`gpus: all` from the `mcp` service; parsing then runs on the CPU.
+2 s on the CPU and a text PDF about 15 times less. Docling's loaded models keep
+about 0.5 GB of GPU memory, and a scanned document briefly needs about 1.1 GB more.
+On a machine without an NVIDIA GPU, remove `gpus: all` from the `mcp` service;
+parsing then runs on the CPU.
+
+Docling gives way to the GPU's other users: Sentia's Ollama and
+[Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia)'s CLAP. It reads a document
+on the CPU whenever the GPU has less than 2 GB free (`DOCLING_GPU_MIN_FREE_MB` in
+`mcp/app/core/config.py`), and reads it again on the CPU if the GPU runs out of
+memory partway. After every document it releases its working memory, so only its
+models stay on the GPU.
 
 ### Model and context
 
