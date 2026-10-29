@@ -149,7 +149,7 @@ Then choose **Upload → Google Drive → Connect Google Drive**. Changing
 Drive folder imports and bulk uploads become background jobs in
 `mcp/app/services/imports.py`, run one at a time because Docling and the model
 share the GPU (the next file is downloaded and parsed while the current one is
-analyzed; see [Overlapping parsing with the model](#overlapping-parsing-with-the-model)). Each file is inspected (skipped if it was imported before and is
+analyzed; see [Overlapping parsing with the model](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#overlapping-parsing-with-the-model)). Each file is inspected (skipped if it was imported before and is
 unchanged, or is not a PDF, image, or Word or Excel file), downloaded, uploaded through the normal
 analysis pipeline, and recorded in `import_items` with its outcome and its
 position in the job.
