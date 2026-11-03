@@ -31,7 +31,7 @@ read, download, upload, rename, correct, and delete documents.
   <img src="https://github.com/pranjallk1995/Luna_Lexia/raw/main/docs/assets/luna-lexia-gallery.png" alt="Luna Lexia's document gallery with type, financial-year, and review tags" width="900">
 </p>
 
-The Streamlit interface lets you upload, search, view, favorite, hide, and
+The React interface lets you upload, search, view, favorite, hide, and
 correct documents; each card shows the document type, financial year, size, and
 tags, and anything that needs review is flagged.
 
@@ -48,7 +48,7 @@ original PDFs are untouched. Personal details in the screenshot are blurred.
 
 ## Web UI
 
-The Streamlit UI mirrors Visia: grid and list galleries with search,
+The React UI mirrors Visia: grid and list galleries with search,
 favorites, sign-in-gated hidden documents, downloads, renames, and deletion.
 Cards show the top of the first page, the document type, financial year, page
 count, and a `needs review` badge. The document dialog shows the pages beside

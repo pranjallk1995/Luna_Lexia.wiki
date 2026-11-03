@@ -7,7 +7,7 @@ Lexia follows the shared Luna layout (see the Visia README):
 - `mcp/app/integrations/` - `parsing.py` (Docling), `ollama.py` (native Ollama model for Pydantic AI), `extraction.py` (classification and extraction agents), and `remote.py` (SSRF-guarded document sources), `embeddings.py` (Sentia embeddings), and `drive.py` (Google Drive sign-in and client).
 - `mcp/app/services/` - use cases (`application.py`), semantic search and answers (`semantic.py`), PDF handling and previews (`documents.py`), ZIP downloads, upload links, and `imports.py` (bulk import jobs and their queue).
 - `mcp/app/transport/` - MCP tools, HTTP routes, bearer authentication, and branding.
-- `ui/` - the Streamlit interface; `services/documents.py` renders pages with PDFium.
+- `ui/` - the React app in `web/` and its Starlette gateway; `documents.py` renders pages with PDFium.
 
 Run the backend tests in the built image:
 

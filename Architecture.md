@@ -121,7 +121,7 @@ rather than the filename when linking a Fiora record to its supporting document.
 
 ![Luna ecosystem architecture](https://github.com/pranjallk1995/Luna_Lexia/raw/main/docs/luna-ecosystem.svg)
 
-Every Luna app is a Streamlit UI plus a FastMCP service on Luna Sentia's
+Every Luna app is a React UI plus a FastMCP service on Luna Sentia's
 `luna_sentia_network`: its data lives in Sentia's PostgreSQL, people sign in
 through Sentia's `auth`, and model calls go to Sentia's Ollama. Orange lines are
 Visia image URLs that other apps use: food images for Vita, room images for
