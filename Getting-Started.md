@@ -143,8 +143,8 @@ because the Drive client is not thread-safe.
 
 ### Google Drive import
 
-Drive import needs a Google OAuth client, set as `DRIVE_CLIENT_ID` and
-`DRIVE_CLIENT_SECRET` in `.env`; Sentia's sign-on client works. In Google Cloud,
+Drive import needs a Google OAuth client, set as `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` in `.env`; Sentia's sign-on client works. In Google Cloud,
 on that client's project:
 1. Enable the **Google Drive API**.
 2. Add `<MCP_PUBLIC_URL>/api/drive/callback` to the client's redirect URIs.
@@ -154,9 +154,36 @@ Then choose **Upload → Google Drive → Connect Google Drive**. If Google late
 sign-in, Lexia says so and offers **Reconnect Google Drive**; your documents stay. Changing
 `LUNALEXIA_API_TOKEN` disconnects Drive.
 
+### Gmail import
+
+Gmail import loads every attachment of the mails a search finds, such as all your ICICI
+credit card statements. It uses the same Google client as Drive, with a separate sign-in
+that asks only for `gmail.readonly`. On that client's project:
+
+1. Enable the **Gmail API**, and add the `gmail.readonly` scope to the consent screen.
+2. Add `<MCP_PUBLIC_URL>/api/gmail/callback` to the client's redirect URIs.
+
+Then choose **Upload → Gmail → Connect Gmail**, type a
+[Gmail search](https://support.google.com/mail/answer/7190) such as
+`from:icicibank.com "credit card" statement`, check it with **Preview**, and choose
+**Import all**. Only PDFs, images, and Word and Excel files that were attached are imported, not images embedded in
+the mail, and a statement sent only as a link is not found. Files imported before are skipped.
+
+A locked PDF is tried with, in order: the password you gave, any password that already
+opened a file in this job, and what the local model works out from that mail. Banks usually
+give a rule rather than the password, so add the details it needs, such as your name, date of
+birth, and card's last digits. Each candidate is also tried in upper and lower case, and the
+model is only asked when the mail mentions a password. Files still locked are reported as `needs_password`; import again with
+better details, or enter the password on the job.
+
+Your details and the job's passwords stay in memory for the length of the job. They are not
+stored or logged, so a job a restart cuts off reports its remaining locked files as
+`needs_password`. Mail is untrusted, so the model has no tools and its answers are only tried against that one PDF:
+a mail that fools it just leaves the PDF locked. Everything runs on Luna Sentia's local model.
+
 ### How bulk imports run and resume
 
-Drive folder imports and bulk uploads become background jobs in
+Drive folder imports, Gmail searches, and bulk uploads become background jobs in
 `mcp/app/services/imports.py`, run one at a time because Docling and the model
 share the GPU (the next file is downloaded and parsed while the current one is
 analyzed; see [Overlapping parsing with the model](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#overlapping-parsing-with-the-model)). Each file is inspected (skipped if it was imported before and is

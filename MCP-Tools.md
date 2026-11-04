@@ -50,7 +50,10 @@ starting again after a stop or restart continues with the documents still left.
 - `google_drive_status` - whether Drive is configured and connected, and the connected account.
 - `list_drive_folders` - subfolders of My Drive or of a `parent_id`.
 - `import_drive_folder` - import a folder given as a link, ID, or exact name, optionally `recursive` and with a forced `doc_type`; returns a job.
-- `upload_documents` - bulk upload; each item has exactly one of `drive_file_id`, `document_url`, `content_base64`, or `file`, plus an optional `password` (use it to retry Drive files reported as `needs_password`).
+- `gmail_status` - whether Gmail is configured and connected, and the connected account.
+- `preview_gmail_import` - the first attachments a Gmail search finds, without importing them.
+- `import_gmail` - import every attachment a Gmail search finds, with an optional forced `doc_type`, `password`, and `password_details` for locked PDFs; returns a job.
+- `upload_documents` - bulk upload; each item has exactly one of `drive_file_id`, `gmail_attachment`, `document_url`, `content_base64`, or `file`, plus an optional `password` (use it to retry Drive or Gmail files reported as `needs_password`).
 - `get_import_job` / `list_import_jobs` - progress, the file in progress, counts per outcome, and each file's result.
 - `retry_import_job` - queue a finished job's failed files (or a folder whose listing failed) as a new job, once.
 
