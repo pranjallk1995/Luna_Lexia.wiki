@@ -27,7 +27,7 @@ PAGE_IMAGES_WITH_TEXT=true
 DOCLING_DEVICE=auto
 LUNALEXIA_PUBLIC_BASE_URL=
 LUNALEXIA_API_TOKEN=replace-with-a-random-value-of-at-least-32-characters
-LUNALEXIA_ALLOWED_EMAILS=you@example.com
+LUNALEXIA_ALLOWED_EMAILS=*
 MCP_PUBLIC_URL=http://localhost:18004
 ```
 
@@ -48,8 +48,8 @@ Lexia's UI needs no Google client of its own. Set in `.env`:
   Sentia's `.env`), for example `https://auth.lunaapps.fyi`.
 - `LUNA_SSO_INTERNAL_URL`: `http://luna-sentia-auth:8000`, where Lexia checks
   sessions over `luna_sentia_network`.
-- `LUNALEXIA_ALLOWED_EMAILS`: the accounts allowed into Lexia, checked
-  after Sentia confirms who is signed in.
+- `LUNALEXIA_ALLOWED_EMAILS`: who may use Lexia among the people with a Luna account: `*`
+  for everyone, or a comma-separated list. Checked after Sentia confirms who is signed in.
 
 Sentia's auth service must be healthy before Lexia can sign anyone in; see
 [Single sign-on](https://github.com/pranjallk1995/Luna_Sentia#single-sign-on) for its setup.
@@ -67,7 +67,7 @@ parsing works without internet access.
 
 - UI: <http://127.0.0.1:18505>
 - Service health: <http://127.0.0.1:18004/health>
-- MCP endpoint: <http://127.0.0.1:18004/mcp>
+- MCP endpoint: <http://127.0.0.1:18004/mcp> (clients sign in; see Connecting an MCP client)
 
 | Setting | Default |
 | --- | --- |

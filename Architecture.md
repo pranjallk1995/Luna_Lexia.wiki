@@ -96,12 +96,12 @@ balance, invoice total, and so on). Every document is tagged with its type and
 ## Luna Fiora integration
 
 Fiora reads Lexia over the shared Docker network with the private
-`LUNALEXIA_API_TOKEN`, the same way Vita reads Visia's catalog. Unlike Visia's
-image metadata, document metadata holds PANs and salaries, so **every
-metadata route requires the token**:
+`LUNALEXIA_API_TOKEN`, the same way Vita reads Visia's catalog. Document metadata
+holds PANs and salaries, so **every metadata route requires the token and names
+the person** whose documents to read:
 
 ```sh
-curl -H "Authorization: Bearer $LUNALEXIA_API_TOKEN" \
+curl -H "Authorization: Bearer $LUNALEXIA_API_TOKEN" -H "X-Luna-User: <user id>" \
   "http://luna-lexia-mcp:8000/api/metadata?doc_type=payslip&doc_type=form_16&financial_year=2024-25"
 ```
 
@@ -173,3 +173,15 @@ question -> embedding + full-text query -> cosine similarity and text rank -> fu
   `semantic_search_documents`.
 - **Privacy.** Hidden documents are never searched, and everything, embedding
   and answering included, runs locally in Luna Sentia.
+
+## Users and separate storage
+
+Each person signs in with Google and has their own space in Luna Lexia: the schema `u_<id>` in the `lunalexia` database, and the folder `u_<id>` in the `luna_lexia_document_data` volume. It is created the first time they use the app. The owner adds, disables, and deletes people at Luna Sentia's `/admin`, and can hide this app from everyone else there; see [Users and separate storage](https://github.com/pranjallk1995/Luna_Sentia#users-and-separate-storage).
+
+### Connecting an MCP client
+
+Add `https://<your lexia MCP host>/mcp` to your client, such as Claude or ChatGPT, as a custom connector using OAuth. The client signs you in with Google and shows an approval page; check the return address, then allow it. Its tools then act only on your data. A request without a valid token gets 401.
+
+Each person connects their own Google Drive, and import jobs, re-analysis, and semantic search run separately for each. Drive access needs Google's approval: while the Google client's consent screen is in Testing, add each person as a test user. Deleting someone removes their documents, public links, and stored Drive token here; they revoke the access itself in their Google account.
+
+In the code, `mcp/app/core/tenancy.py` holds who the current request or job acts for, `mcp/app/data/tenants.py` creates and removes each person's schema, and `mcp/app/transport/luna_mcp.py` checks connector tokens and the private token on `/api/` routes. Code that does not say who it acts for raises `NoUserError` rather than reading anyone's data.
