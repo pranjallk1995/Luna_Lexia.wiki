@@ -5,7 +5,7 @@
 ![PostgreSQL in Luna Sentia](https://img.shields.io/badge/PostgreSQL-in_Luna_Sentia-4169E1?logo=postgresql&logoColor=white)
 ![Docling included](https://img.shields.io/badge/Docling-included-5A3FC0)
 ![NVIDIA GPU optional](https://img.shields.io/badge/NVIDIA_GPU-optional-76B900?logo=nvidia&logoColor=white)
-![Status: v1.1](https://img.shields.io/badge/Status-v1.1-2EA043)
+![Status: v1.2](https://img.shields.io/badge/Status-v1.2-2EA043)
 
 ## Store, read, and search your financial documents with LLMs
 
@@ -76,6 +76,16 @@ folder, follows recent jobs (refreshing every few seconds with a progress bar,
 elapsed time, and the file being read), retries failed files, and retries
 locked PDFs with a password. Its **Gmail** tab connects Gmail, previews a search,
 and imports what it finds, with recent jobs shown the same way. It accepts PDFs, photos, and Word and Excel files.
+
+**Select** picks many documents across pages and searches: click, shift-click a range,
+or **Select all**. A bar then favorites, unfavorites, hides, restores, or deletes them
+together, or edits them together: add and remove tags, find and replace text in
+summaries, give them all one summary, or mark the ones that need review as reviewed.
+Documents that could not be changed are reported and stay selected. These requests send
+at most 100 documents each to `POST /api/documents/delete`, `/api/documents/metadata`,
+`/api/hidden/delete`, and `/api/hidden/documents/metadata`, and each document is applied
+on its own: results come back under `removed` or `updated`, and per-document errors
+under `failed`.
 
 ## In this wiki
 

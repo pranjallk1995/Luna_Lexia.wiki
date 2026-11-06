@@ -26,7 +26,7 @@
 - `reextract_document` - classify and extract again, optionally forcing a `doc_type`.
 - `update_document_metadata` / `update_documents_metadata` - edit titles, summaries, and tags; correct `extracted` fields (validated against the type's schema, with key facts and review flags recomputed); `mark_reviewed=true` clears review flags once a person confirms the details.
 - `rename_document` / `rename_documents` - rename while keeping the immutable ID and public URL.
-- `set_favorite_documents`, `remove_document`, `set_public_base_url`.
+- `set_favorite_documents`, `remove_document`, `remove_documents` (up to 100 at once, each reported on its own), `set_public_base_url`.
 
 ### Re-analysis after a model or schema change
 
