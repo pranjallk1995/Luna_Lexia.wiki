@@ -5,7 +5,7 @@
 ![PostgreSQL in Luna Sentia](https://img.shields.io/badge/PostgreSQL-in_Luna_Sentia-4169E1?logo=postgresql&logoColor=white)
 ![Docling included](https://img.shields.io/badge/Docling-included-5A3FC0)
 ![NVIDIA GPU optional](https://img.shields.io/badge/NVIDIA_GPU-optional-76B900?logo=nvidia&logoColor=white)
-![Status: usable](https://img.shields.io/badge/Status-usable-2EA043)
+![Status: v1.1](https://img.shields.io/badge/Status-v1.1-2EA043)
 
 ## Store, read, and search your financial documents with LLMs
 
@@ -65,7 +65,7 @@ the screenshot are blurred.
 ## Web UI
 
 The React UI mirrors Visia: grid and list galleries with search,
-favorites, sign-in-gated hidden documents, downloads, renames, and deletion.
+favorites, hidden documents behind your [hidden-items PIN](https://github.com/pranjallk1995/Luna_Sentia#hidden-items-pin), downloads, renames, and deletion.
 Cards show the top of the first page, the document type, financial year, page
 count, and a `needs review` badge. The document dialog shows the pages beside
 the editable title, summary, and tags; review flags with a **Mark reviewed**
