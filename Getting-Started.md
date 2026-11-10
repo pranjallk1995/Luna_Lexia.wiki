@@ -117,6 +117,12 @@ A PAN, TAN, GSTIN, or IFSC that does not have its official format is sent back
 to the model once to be re-read; if it is still malformed, the document keeps it
 and is flagged for review.
 
+Before changing `DOCUMENT_MODEL`, compare the new model with the current one on
+every stored document: [`model_evaluations/`](https://github.com/pranjallk1995/Luna_Lexia/blob/main/model_evaluations/README.md) runs both
+without writing to the database and scores grounding in the text, filled fields,
+identifier formats, review flags, crashes and time. The full list of checks is in
+Sentia's [Changing a model](https://github.com/pranjallk1995/Luna_Sentia#changing-a-model).
+
 ### Long statements
 
 One reply cannot hold a statement with many rows: a mutual fund capital gains

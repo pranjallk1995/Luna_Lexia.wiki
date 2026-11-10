@@ -174,6 +174,17 @@ question -> embedding + full-text query -> cosine similarity and text rank -> fu
 - **Privacy.** Hidden documents are never searched, and everything, embedding
   and answering included, runs locally in Luna Sentia.
 
+## Models
+
+| Part | Model | Where it runs | Before changing it |
+| --- | --- | --- | --- |
+| Document analysis, statement rows, cited answers, and password hints from emails | `DOCUMENT_MODEL` (default `qwen3-vl:8b-instruct`), 16k context | Sentia's Ollama, on the GPU | Compare it on every stored document with [`model_evaluations/`](https://github.com/pranjallk1995/Luna_Lexia/blob/main/model_evaluations/README.md) |
+| Semantic search | `EMBEDDING_MODEL` (default `qwen3-embedding:0.6b`) | Sentia's Ollama | Re-embed every document with `reindex_semantic_search` |
+| Reading pages | Docling's layout, table-structure and OCR (RapidOCR) models | Here, on the GPU when there is room, otherwise the CPU | Pinned in the image; compare with `model_evaluations/` like a code change |
+
+Every model served by Sentia must be in its `SENTIA_MODELS`; Sentia's
+[Changing a model](https://github.com/pranjallk1995/Luna_Sentia#changing-a-model) lists every check to run first.
+
 ## The model outside Ollama
 
 Besides the models it calls through Ollama, Luna Lexia runs one of its own, inside its
