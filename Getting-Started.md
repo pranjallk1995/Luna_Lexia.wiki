@@ -17,7 +17,13 @@ See [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia#is-sentia-
 Or start Sentia and every app in order with `../luna.sh start` (Lexia is part
 of the default app list).
 
-Create a private `.env` from `.env.example`:
+> **On one machine, no `.env` is needed.** Every password and token has a localhost default
+> (`lunalexia-dev`, `lunalexia-dev-token-for-localhost-only`), and with no allowlist only Sentia's
+> owner may sign in. Clone this repository beside `Luna_Sentia` and run `./Luna_Sentia/luna.sh start`.
+> Set your own values, as below, before reaching Lexia through a tunnel: `luna.sh` refuses a
+> public address that still uses a default.
+
+For a tunnel, create a private `.env` from `.env.example`:
 
 ```dotenv
 # Must equal LUNALEXIA_DB_PASSWORD in Luna_Sentia/.env
@@ -28,7 +34,7 @@ DOCLING_DEVICE=auto
 LUNALEXIA_PUBLIC_BASE_URL=
 LUNALEXIA_API_TOKEN=replace-with-a-random-value-of-at-least-32-characters
 LUNALEXIA_ALLOWED_EMAILS=*
-MCP_PUBLIC_URL=http://localhost:18004
+MCP_PUBLIC_URL=http://localhost:18001
 ```
 
 `LUNALEXIA_API_TOKEN` is a shared secret between the UI, the MCP server, and
@@ -65,9 +71,9 @@ OCR models, and LibreOffice for Word and Excel files, into the image (about
 12.3 GB), so uploads never wait on downloads and
 parsing works without internet access.
 
-- UI: <http://127.0.0.1:18505>
-- Service health: <http://127.0.0.1:18004/health>
-- MCP endpoint: <http://127.0.0.1:18004/mcp> (clients sign in; see Connecting an MCP client)
+- UI: <http://127.0.0.1:18501>
+- Service health: <http://127.0.0.1:18001/health>
+- MCP endpoint: <http://127.0.0.1:18001/mcp> (clients sign in; see Connecting an MCP client)
 
 | Setting | Default |
 | --- | --- |
