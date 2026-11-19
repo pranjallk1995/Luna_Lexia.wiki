@@ -126,9 +126,8 @@ rather than the filename when linking a Fiora record to its supporting document.
 
 | Model | Served by | Used by | Before changing it |
 | --- | --- | --- | --- |
-| `qwen3-vl:8b-instruct` | Ollama | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` |
+| `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, at 16k context for every app; in Socia's chat model's place while Luna looks at a photo | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` and Socia's cat game |
 | `huihui_ai/qwen3-abliterated:8b` (Qwen3 8B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
-| `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, in the chat model's place while Luna looks at a photo | Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | Socia's cat game, then a few photos by hand |
 | `qwen3-embedding:0.6b` | Ollama | Lexia's semantic search (`EMBEDDING_MODEL`) | Re-embed with Lexia's `reindex_semantic_search` |
 | Qwen-Image 2.1 Turbo | ComfyUI | Socia's pictures of Luna | A few pictures by hand |
 | SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
@@ -202,7 +201,7 @@ question -> embedding + full-text query -> cosine similarity and text rank -> fu
 
 | Part | Model | Where it runs | Before changing it |
 | --- | --- | --- | --- |
-| Document analysis, statement rows, cited answers, and password hints from emails | `DOCUMENT_MODEL` (default `qwen3-vl:8b-instruct`), 16k context | Sentia's Ollama, on the GPU | Compare it on every stored document with [`model_evaluations/`](https://github.com/pranjallk1995/Luna_Lexia/blob/main/model_evaluations/README.md) |
+| Document analysis, statement rows, cited answers, and password hints from emails | `DOCUMENT_MODEL` (default `huihui_ai/qwen3-vl-abliterated:8b-instruct`), 16k context | Sentia's Ollama, on the GPU | Compare it on every stored document with [`model_evaluations/`](https://github.com/pranjallk1995/Luna_Lexia/blob/main/model_evaluations/README.md) |
 | Semantic search | `EMBEDDING_MODEL` (default `qwen3-embedding:0.6b`) | Sentia's Ollama | Re-embed every document with `reindex_semantic_search` |
 | Reading pages | Docling's layout, table-structure and OCR (RapidOCR) models | Here, on the GPU when there is room, otherwise the CPU | Pinned in the image; compare with `model_evaluations/` like a code change |
 

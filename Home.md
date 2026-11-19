@@ -60,7 +60,7 @@ others, ChatGPT corrects the extracted details of all five agreements, and the
 original PDFs are untouched. Amounts, document previews, tags, and chat names in
 the screenshot are blurred.
 
-> **Requires Luna Sentia, running and healthy:** Luna Lexia keeps its data in Luna Sentia's PostgreSQL (`luna-sentia-db`) and joins Sentia's `luna_sentia_network`; it has no database of its own. Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until its `postgres` and `ollama` services report healthy, as described under [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Sentia also serves the model: Lexia uses `qwen3-vl:8b-instruct` by default, which Sentia pulls with its other models.
+> **Requires Luna Sentia, running and healthy:** Luna Lexia keeps its data in Luna Sentia's PostgreSQL (`luna-sentia-db`) and joins Sentia's `luna_sentia_network`; it has no database of its own. Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until its `postgres` and `ollama` services report healthy, as described under [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Sentia also serves the model: Lexia uses `huihui_ai/qwen3-vl-abliterated:8b-instruct` by default, which Sentia pulls with its other models.
 
 ## Web UI
 

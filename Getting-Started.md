@@ -54,7 +54,7 @@ For a tunnel, create a private `.env` from `.env.example`:
 ```dotenv
 # Must equal LUNALEXIA_DB_PASSWORD in Luna_Sentia/.env
 POSTGRES_PASSWORD=replace-with-a-private-database-password
-DOCUMENT_MODEL=qwen3-vl:8b-instruct
+DOCUMENT_MODEL=huihui_ai/qwen3-vl-abliterated:8b-instruct
 PAGE_IMAGES_WITH_TEXT=true
 DOCLING_DEVICE=auto
 LUNALEXIA_PUBLIC_BASE_URL=
@@ -135,7 +135,7 @@ models stay on the GPU.
 
 ### Model and context
 
-`DOCUMENT_MODEL` (`qwen3-vl:8b-instruct`) must be listed in Sentia's `SENTIA_MODELS`.
+`DOCUMENT_MODEL` (`huihui_ai/qwen3-vl-abliterated:8b-instruct`) must be listed in Sentia's `SENTIA_MODELS`.
 Use the `-instruct` tag: plain `qwen3-vl:8b` is the thinking variant, which
 reasons at length before every reply and ignores Lexia's JSON schema while it does.
 Lexia asks Ollama for a 16,384-token context per request (`context_tokens` in
