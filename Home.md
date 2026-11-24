@@ -75,7 +75,9 @@ optional document type, and its **Google Drive** tab connects Drive, imports a
 folder, follows recent jobs (refreshing every few seconds with a progress bar,
 elapsed time, and the file being read), retries failed files, and retries
 locked PDFs with a password. Its **Gmail** tab connects Gmail, previews a search,
-and imports what it finds, with recent jobs shown the same way. It accepts PDFs, photos, and Word and Excel files.
+and imports what it finds, with recent jobs shown the same way. Its **Saved passwords** item keeps the
+passwords of locked PDFs (a card statement's, a payslip's), tried by themselves on every locked upload
+or import. It accepts PDFs, photos, and Word and Excel files.
 
 **Select** picks many documents across pages and searches: click, shift-click a range,
 or **Select all**. A bar then favorites, unfavorites, hides, restores, or deletes them

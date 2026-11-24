@@ -3,7 +3,7 @@
 ```text
 Upload (UI, MCP tool, upload link, or HTTP API)
   -> convert    a Word or Excel file becomes a PDF (LibreOffice), stored as that PDF
-  -> unlock     a password-protected PDF is opened with its password and stored unlocked
+  -> unlock     a password-protected PDF is opened with its password, or a saved one, and stored unlocked
   -> Docling    text layer, OCR for scanned pages, tables as Markdown, one entry per page
   -> classify   Pydantic AI agent: doc_type, title, summary, tags, confidence
   -> extract    Pydantic AI agent with the doc_type's schema as constrained JSON output

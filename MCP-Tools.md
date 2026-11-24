@@ -22,6 +22,7 @@
 - `upload_document` - add a PDF, PNG, JPEG, WebP, or Word or Excel file (stored as a PDF) from a chat attachment (`file`), `document_url`, or `content_base64`, with an optional `password` for protected PDFs and an optional `doc_type`. Names are corrected and deduplicated like Visia's.
 - `add_document` - add a small document from Base64.
 - `create_upload_link` - single-use HTTPS link for agents with a shell; accepts a `password` form field or query parameter.
+- `save_document_password` / `list_document_passwords` / `forget_document_password` - the passwords tried on every locked PDF (see [Saved passwords](Getting-Started#saved-passwords-for-locked-pdfs)); listed by label, never shown.
 - `replace_document` - replace a document's file and re-analyze it.
 - `reextract_document` - classify and extract again, optionally forcing a `doc_type`.
 - `update_document_metadata` / `update_documents_metadata` - edit titles, summaries, and tags; correct `extracted` fields (validated against the type's schema, with key facts and review flags recomputed); `mark_reviewed=true` clears review flags once a person confirms the details.
