@@ -43,6 +43,11 @@ up to date in the background:
 A run keeps no state of its own: selection is by model and schema version, so
 starting again after a stop or restart continues with the documents still left.
 
+### Lab tests
+
+- `list_lab_tests` - every test in the person's health reports with its panel, how many reports have it, `about` (what it measures, shown in Luna Vita when the test is opened), and `source`: `model` (the local model wrote it on upload), `assistant`, or null when none exists yet; `missing_only=true` lists only those without one.
+- `explain_lab_tests` - save up to 200 `{"test_name", "about"}` explanations, one or two plain sentences each on what the test measures and why it is checked, with no ranges, advice, or reading of results. They replace the model's, and the model never overwrites them.
+
 ### Semantic search and answers
 
 - `semantic_search_documents` - the passages that best answer a question, with document, title, page, cosine `similarity`, fused `score`, and which rankings matched; `mode` is `hybrid` (default), `semantic`, or `keyword`; filter by `doc_types` and `financial_year`.

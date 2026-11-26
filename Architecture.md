@@ -125,12 +125,21 @@ tools show the person's lab reports: each result against the range its report pr
 it moved since the last report, and the PDF itself. Upload a lab report here (or import it
 from Gmail or Drive); it is read as a `health_report`, and Vita shows it at once. Nothing is
 copied into Vita: it reads Lexia over the shared network with `LUNALEXIA_API_TOKEN`, like
-Fiora, and only these two routes:
+Fiora, and only these three routes:
 
 | Route | Purpose |
 | --- | --- |
 | `GET /api/metadata?doc_type=health_report` | The person's visible health reports with their `extracted` results and `review_flags` |
 | `GET /api/public/documents/{document_id}` | A report's PDF, which Vita's backend passes to its own page |
+| `GET /api/lab-tests` | What each of the person's tests measures, by test key, which Vita shows when a test is opened |
+
+Opening a test in Vita says what it measures. When a health report is stored, the local
+model (`DOCUMENT_MODEL`) writes one or two plain sentences for each test it has not explained
+before: what the test measures and why it is checked, with no ranges, advice, or reading of
+anyone's results. Only test names reach the model. It runs in the background, so uploads
+never wait for it, and on start for reports stored earlier. Tests match across reports by
+their key, as Vita matches them. An assistant can review them with `list_lab_tests` and
+write better ones with `explain_lab_tests`; the model never overwrites an assistant's.
 
 Set the same `LUNALEXIA_API_TOKEN` in `Luna_Vita/.env` as here. Upgrading from 2.2 or earlier: lab
 reports stored before 2.3.0 are `medical_record`s; re-extract each with `doc_type`
