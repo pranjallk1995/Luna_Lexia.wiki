@@ -2,6 +2,7 @@
 
 ### Web UI
 
+- **Web UI:** the **Sort** menu beside the search box orders the library by similarity (the default), when documents were added, their own date, title, file name, type, file size, or page count; the browser remembers the choice.
 - `get_ui_link` - the link to open this app's web UI, to give the user; they sign in with their Luna account.
 
 ### Browse and read
