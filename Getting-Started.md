@@ -14,7 +14,7 @@ Lexia. Once both are up, it deletes the images their new ones replaced. Open
 <http://localhost:18501> and sign in as Sentia's owner with one click. To run your
 local code instead, use `./Luna_Sentia/luna.sh start --build lexia`. Before giving Lexia a
 public address, set your own secrets as described in [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Every option of
-`luna.sh` is in [Start everything](https://github.com/pranjallk1995/Luna_Sentia#start-everything).
+`luna.sh` is in [Start everything](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#start-everything).
 
 <p align="center">
   <a href="https://github.com/pranjallk1995/Luna_Sentia/blob/main/assets/luna-sh-demo.mp4"><img src="https://raw.githubusercontent.com/pranjallk1995/Luna_Sentia/main/assets/luna-sh-demo.webp" alt="A terminal running luna.sh: starting Sentia and every app, showing one app's containers, stopping and starting Lumia alone, listing every app's containers, then watching Lumia while a saved file syncs and restarts its UI" width="900"></a>
@@ -46,7 +46,7 @@ docker compose run --rm postgres-init   # creates the lunalexia role and databas
 docker compose ps                       # postgres and ollama must show (healthy)
 ```
 
-See [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia#is-sentia-healthy) if they do not.
+See [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#is-sentia-healthy) if they do not.
 Or start Sentia and every app in order with `../luna.sh start` (Lexia is part
 of the default app list).
 
@@ -87,7 +87,7 @@ Lexia's UI needs no Google client of its own. Set in `.env`:
   (the default) for Sentia's owner only, `*` for everyone, or a comma-separated list. The owner always may. Checked after Sentia confirms who is signed in.
 
 Sentia's auth service must be healthy before Lexia can sign anyone in; see
-[Single sign-on](https://github.com/pranjallk1995/Luna_Sentia#single-sign-on) for its setup.
+[Single sign-on](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#single-sign-on) for its setup.
 
 Start Luna Lexia:
 
@@ -114,7 +114,7 @@ parsing works without internet access.
 Analysis takes about 10–40 seconds per document, almost all of it the two model
 calls to Sentia; Docling parses a page in well under a second on the GPU. Inspect
 the database with
-[Adminer in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia#database-ui)
+[Adminer in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#database-ui)
 using server `luna-sentia-db`.
 
 ### GPU parsing (optional)
@@ -157,7 +157,7 @@ Before changing `DOCUMENT_MODEL`, compare the new model with the current one on
 every stored document: [`model_evaluations/`](https://github.com/pranjallk1995/Luna_Lexia/blob/main/model_evaluations/README.md) runs both
 without writing to the database and scores grounding in the text, filled fields,
 identifier formats, review flags, crashes and time. The full list of checks is in
-Sentia's [Changing a model](https://github.com/pranjallk1995/Luna_Sentia#changing-a-model).
+Sentia's [Changing a model](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#changing-a-model).
 
 ### Long statements
 

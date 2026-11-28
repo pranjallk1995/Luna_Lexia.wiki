@@ -71,7 +71,7 @@ starting again after a stop or restart continues with the documents still left.
 - `retry_import_job` - queue a finished job's failed files (or a folder whose listing failed) as a new job, once.
 
 Hidden documents are never reachable through MCP tools. In the web UI they wait for
-your [hidden-items PIN](https://github.com/pranjallk1995/Luna_Sentia#hidden-items-pin): it unlocks them until you leave the tab or stay idle for 10 minutes,
+your [hidden-items PIN](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#hidden-items-pin): it unlocks them until you leave the tab or stay idle for 10 minutes,
 and while they are locked their pages, thumbnails, and files are refused too.
 
 **Select** picks many documents across pages and searches: click, shift-click a range,

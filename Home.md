@@ -65,7 +65,7 @@ the screenshot are blurred.
 ## Web UI
 
 The React UI mirrors Visia: grid and list galleries with search,
-favorites, hidden documents behind your [hidden-items PIN](https://github.com/pranjallk1995/Luna_Sentia#hidden-items-pin), downloads, renames, and deletion.
+favorites, hidden documents behind your [hidden-items PIN](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#hidden-items-pin), downloads, renames, and deletion.
 Cards show the top of the first page, the document type, financial year, page
 count, and a `needs review` badge. The document dialog shows the pages beside
 the editable title, summary, and tags; review flags with a **Mark reviewed**
