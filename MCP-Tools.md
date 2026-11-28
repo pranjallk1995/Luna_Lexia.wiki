@@ -2,12 +2,14 @@
 
 ### Web UI
 
-- **Web UI:** the **Sort** menu beside the search box orders the library by similarity (the default), when documents were added, their own date, title, file name, type, file size, or page count; the browser remembers the choice.
 - `get_ui_link` - the link to open this app's web UI, to give the user; they sign in with their Luna account.
+- **Web UI:** the **Sort** menu beside the search box orders the library by similarity (the default), when documents were added, their own date, title, file name, type, file size, or page count; the browser remembers the choice.
 
 ### Browse and read
 
-- `list_documents` - visible documents newest first, filterable by `doc_types` and `financial_year`, with `include_preview` for a sheet of first pages.
+- **Web UI:** the **Sort** menu beside the search box orders the library by similarity (the default), when documents were added, their own date, title, file name, type, file size, or page count; the browser remembers the choice.
+- `sort_documents` - arrange the library: `order="similarity"` saves an order where neighbors are about alike things, by the cosine similarity of the mean of each document's passage embeddings, and new documents are slotted in beside their closest match; `order="newest"` clears it.
+- `list_documents` - visible documents in the saved order or newest first, filterable by `doc_types` and `financial_year`, with `include_preview` for a sheet of first pages.
 - `search_documents` - full-text search over filenames, titles, issuers, summaries, tags, and the parsed page text (including OCR), with tag, type, and year filters.
 - `get_document` - one document's complete record: extracted details, key facts, review flags, confidence, and file properties.
 - `list_document_data` - extracted details for many documents at once (up to 100), for tax filing and financial tracking.
@@ -23,7 +25,7 @@
 - `upload_document` - add a PDF, PNG, JPEG, WebP, or Word or Excel file (stored as a PDF) from a chat attachment (`file`), `document_url`, or `content_base64`, with an optional `password` for protected PDFs and an optional `doc_type`. Names are corrected and deduplicated like Visia's.
 - `add_document` - add a small document from Base64.
 - `create_upload_link` - single-use HTTPS link for agents with a shell; accepts a `password` form field or query parameter.
-- `save_document_password` / `list_document_passwords` / `forget_document_password` - the passwords tried on every locked PDF (see [Saved passwords](Getting-Started#saved-passwords-for-locked-pdfs)); listed by label, never shown.
+- `save_document_password` / `list_document_passwords` / `forget_document_password` - the passwords tried on every locked PDF (see [Saved passwords](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#saved-passwords-for-locked-pdfs)); listed by label, never shown.
 - `replace_document` - replace a document's file and re-analyze it.
 - `reextract_document` - classify and extract again, optionally forcing a `doc_type`.
 - `update_document_metadata` / `update_documents_metadata` - edit titles, summaries, and tags; correct `extracted` fields (validated against the type's schema, with key facts and review flags recomputed); `mark_reviewed=true` clears review flags once a person confirms the details.
@@ -71,3 +73,14 @@ starting again after a stop or restart continues with the documents still left.
 Hidden documents are never reachable through MCP tools. In the web UI they wait for
 your [hidden-items PIN](https://github.com/pranjallk1995/Luna_Sentia#hidden-items-pin): it unlocks them until you leave the tab or stay idle for 10 minutes,
 and while they are locked their pages, thumbnails, and files are refused too.
+
+**Select** picks many documents across pages and searches: click, shift-click a range,
+or **Select all**. A bar then favorites, unfavorites, hides, restores, or deletes them
+together, or edits them together: add and remove tags, find and replace text in
+summaries, give them all one summary, or mark the ones that need review as reviewed.
+Documents that could not be changed are reported and stay selected. These requests send
+at most 100 documents each to `POST /api/documents/delete`, `/api/documents/metadata`,
+`/api/hidden/delete`, and `/api/hidden/documents/metadata`, and each document is applied
+on its own: results come back under `removed` or `updated`, and per-document errors
+under `failed`.
+

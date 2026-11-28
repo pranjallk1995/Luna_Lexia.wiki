@@ -13,7 +13,7 @@ git clone https://github.com/pranjallk1995/Luna_Lexia.git
 Lexia. Once both are up, it deletes the images their new ones replaced. Open
 <http://localhost:18501> and sign in as Sentia's owner with one click. To run your
 local code instead, use `./Luna_Sentia/luna.sh start --build lexia`. Before giving Lexia a
-public address, set your own secrets as described in [Start](#start). Every option of
+public address, set your own secrets as described in [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Every option of
 `luna.sh` is in [Start everything](https://github.com/pranjallk1995/Luna_Sentia#start-everything).
 
 <p align="center">
@@ -50,13 +50,9 @@ See [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia#is-sentia-
 Or start Sentia and every app in order with `../luna.sh start` (Lexia is part
 of the default app list).
 
-> **On one machine, no `.env` is needed.** Every password and token has a localhost default
-> (`lunalexia-dev`, `lunalexia-dev-token-for-localhost-only`), and with no allowlist only Sentia's
-> owner may sign in. Clone this repository beside `Luna_Sentia` and run `./Luna_Sentia/luna.sh start`.
-> Set your own values, as below, before reaching Lexia through a tunnel: `luna.sh` refuses a
-> public address that still uses a default.
+A fresh clone needs no `.env`: `luna.sh start` runs Lexia with localhost defaults, where only Luna Sentia's owner may use it and the UI-to-backend token is `lunalexia-dev-token-for-localhost-only`. Set your own values before giving it a public (https) address; `luna.sh start` refuses a public app that still uses the default token. Changing the token later disconnects Google Drive, as described below.
 
-For a tunnel, create a private `.env` from `.env.example`:
+To change them, create a private `.env` from `.env.example`:
 
 ```dotenv
 # Must equal LUNALEXIA_DB_PASSWORD in Luna_Sentia/.env
@@ -87,8 +83,8 @@ Lexia's UI needs no Google client of its own. Set in `.env`:
   Sentia's `.env`), for example `https://auth.lunaapps.fyi`.
 - `LUNA_SSO_INTERNAL_URL`: `http://luna-sentia-auth:8000`, where Lexia checks
   sessions over `luna_sentia_network`.
-- `LUNALEXIA_ALLOWED_EMAILS`: who may use Lexia among the people with a Luna account: `*`
-  for everyone, or a comma-separated list. Checked after Sentia confirms who is signed in.
+- `LUNALEXIA_ALLOWED_EMAILS`: who may use Lexia among the people with a Luna account: blank
+  (the default) for Sentia's owner only, `*` for everyone, or a comma-separated list. The owner always may. Checked after Sentia confirms who is signed in.
 
 Sentia's auth service must be healthy before Lexia can sign anyone in; see
 [Single sign-on](https://github.com/pranjallk1995/Luna_Sentia#single-sign-on) for its setup.
@@ -133,7 +129,8 @@ about 0.5 GB of GPU memory, and a scanned document briefly needs about 1.1 GB mo
 On a machine without an NVIDIA GPU, remove `gpus: all` from the `mcp` service;
 parsing then runs on the CPU.
 
-Docling gives way to the GPU's other users: Sentia's Ollama and
+Docling gives way to the GPU's other users: Sentia's Ollama,
+[Luna Visia](https://github.com/pranjallk1995/Luna_Visia)'s SigLIP 2, and
 [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia)'s CLAP. It reads a document
 on the CPU whenever the GPU has less than 2 GB free (`DOCLING_GPU_MIN_FREE_MB` in
 `mcp/app/core/config.py`), and reads it again on the CPU if the GPU runs out of
@@ -246,6 +243,12 @@ your own database schema, with the key Lexia derives from its API token (like th
 sign-ins), and are listed only by label; a new API token makes them unreadable, so save them
 again after changing it.
 
+On that page, each saved password can be shown (it closes by itself after a minute), edited
+(label, document type, or a new password; an empty password keeps the old one), or deleted.
+Each of these asks for your Luna PIN, the same one that unlocks hidden documents. The UI
+gateway checks it with Luna Sentia every time, so Sentia's lockout after wrong guesses applies,
+and confirming one does not unlock hidden documents. The MCP tools never return a password.
+
 ### How bulk imports run and resume
 
 Drive folder imports, Gmail searches, and bulk uploads become background jobs in
@@ -275,3 +278,4 @@ in the UI) queues those as a new job with their original type and password, and
 marks the old job retried so it is not queued twice. Jobs that finished before
 this keep only their recorded Drive file IDs and URLs, which are retried
 without a forced type.
+
