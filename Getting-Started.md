@@ -117,6 +117,15 @@ the database with
 [Adminer in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#database-ui)
 using server `luna-sentia-db`.
 
+### Documents from Luna Socia
+
+`LUNALEXIA_COMPANION_TOKEN` (at least 32 characters, e.g. from `openssl rand -hex 32`) lets Luna Socia add the
+documents the owner sends in its chat, and nothing else: it cannot list, read or change Lexia's documents. Set the
+same value in `Luna_Socia/.env`; blank turns the route off. Socia sends `POST /api/companion/documents` with the
+file as `content_base64`, an optional `name`, and `hidden` (true unless the owner asked for the library). A hidden
+document goes straight into the hidden documents and is answered with its name, title and type only, never a link.
+The same document already on that side (identical, or the same PDF saved again) comes back as `"duplicate"`.
+
 ### GPU parsing (optional)
 
 A GPU is not required: without one, Docling parses on the CPU. The MCP service is

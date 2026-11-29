@@ -23,6 +23,10 @@
 ### Add and change
 
 - `upload_document` - add a PDF, PNG, JPEG, WebP, or Word or Excel file (stored as a PDF) from a chat attachment (`file`), `document_url`, or `content_base64`, with an optional `password` for protected PDFs and an optional `doc_type`. Names are corrected and deduplicated like Visia's.
+- `check_document_exists` - whether a document is already stored, from the same one source as `upload_document`.
+  `same` lists stored documents that are this one: the `identical file`, or the `same text, saved again` (a PDF
+  downloaded again, whose bytes differ by a timestamp or an ID but whose text layer matches); `exists` is true when
+  there is any. A scan or photo matches only an identical file. Only visible documents are checked.
 - `add_document` - add a small document from Base64.
 - `create_upload_link` - single-use HTTPS link for agents with a shell; accepts a `password` form field or query parameter.
 - `save_document_password` / `list_document_passwords` / `forget_document_password` - the passwords tried on every locked PDF (see [Saved passwords](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#saved-passwords-for-locked-pdfs)); listed by label, never shown.

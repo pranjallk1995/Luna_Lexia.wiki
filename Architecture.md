@@ -262,6 +262,15 @@ Each person connects their own Google Drive and Gmail, and import jobs, re-analy
 
 In the code, `mcp/app/core/tenancy.py` holds who the current request or job acts for, `mcp/app/data/tenants.py` creates and removes each person's schema, and `mcp/app/transport/luna_mcp.py` checks connector tokens and the private token on `/api/` routes. Code that does not say who it acts for raises `NoUserError` rather than reading anyone's data.
 
+## Telling copies apart
+
+A PDF downloaded twice (a statement fetched again, a report re-exported) usually differs in its bytes, by a
+timestamp or an ID in its metadata, while its text is the same. Each document keeps the fingerprint of its text
+layer (`text_fingerprint`): a SHA-256 of its words with case and spacing evened out, from 200 characters of text up
+(`core/copies.py`). A new document matching a stored one by bytes or by fingerprint is the same document:
+`check_document_exists` says so, and the companion route does not store it again. A scan or photo has no text
+layer, so only identical bytes count for it. Re-reading a document never moves it between visible and hidden.
+
 ## Data model
 
 ### Database diagram
