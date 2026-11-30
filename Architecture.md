@@ -320,6 +320,7 @@ erDiagram
         bool favorite
         text public_url
         int4 showcase_rank
+        text text_fingerprint
     }
     document_passwords {
         int8 password_id PK
