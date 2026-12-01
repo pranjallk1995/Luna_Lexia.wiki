@@ -32,3 +32,12 @@ MCP service; requirement or Dockerfile changes rebuild.
 The icons in `mcp/app/assets/` and `ui/assets/lunalexia_logo.png` are
 placeholders drawn to match the Luna style; replace them with final artwork at
 the same file names and sizes.
+
+## Code quality
+
+[Luna Sentia's SonarQube](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#sonarqube-code-quality)
+analyses this repository as the project `luna-lexia`: each night, and through GitHub Actions on every push to `main`
+(`.github/workflows/sonar-scan.yml`, which calls Sentia's shared workflow). Each analysis runs the tests under coverage
+in the app's own images first, so the dashboard shows test coverage beside bugs, vulnerabilities and code smells. Run
+it by hand from the **Actions** tab, or locally with `./Luna_Sentia/luna.sh sonar lexia`.
+
