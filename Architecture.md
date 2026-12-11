@@ -9,7 +9,7 @@ Upload (UI, MCP tool, upload link, or HTTP API)
   -> extract    Pydantic AI agent with the doc_type's schema as constrained JSON output
   -> validate   Pydantic schema checks (retried with the errors fed back to the model),
                 then business rules that produce review flags
-  -> store      file in the document volume, record and page text in PostgreSQL
+  -> store      file in the document volume; the document, its pages and its details as linked facts in the graph
 ```
 
 Parsing through tagging runs in `mcp/app/services/pipeline.py`. When
@@ -170,7 +170,8 @@ reports stored before 2.3.0 are `medical_record`s; re-extract each with `doc_typ
 
 Every Luna app but Luna Socia is a React UI plus a FastMCP service on Luna Sentia's
 `luna_sentia_network`; Socia, the owner's chat with Luna, is one service with no MCP
-server of its own. Each app's data lives in Sentia's PostgreSQL, people sign in through Sentia's
+server of its own. Each app's data lives in Sentia's PostgreSQL (Lexia's documents and their extracted details in
+Sentia's Neo4j graph), people sign in through Sentia's
 `auth`, and model calls go through Sentia's model monitor, which times each one, samples
 the GPU and keeps Socia's chat model resident, to its Ollama. Socia's pictures come from
 Sentia's image service (Qwen-Image 2.1 with diffusers), which takes turns with Ollama on the GPU. Visia's SigLIP 2, Vibia's CLAP
@@ -189,12 +190,12 @@ play music, dim the lights or find a photo from the chat.
 
 ## Semantic search and answers (RAG)
 
-Lexia keeps an embedding index of every document in Luna Sentia's PostgreSQL
-(pgvector), so assistants can retrieve the passages that answer a question
+Lexia keeps an embedding index of every document in Luna Sentia's Neo4j graph
+(a vector index on its passages), so assistants can retrieve the passages that answer a question
 rather than whole documents.
 
 ```text
-document -> passages -> embeddings (Sentia's EMBEDDING_MODEL) -> document_chunks (pgvector, HNSW)
+document -> passages -> embeddings (Sentia's EMBEDDING_MODEL) -> (:Passage) nodes (Neo4j vector index, HNSW)
 question -> embedding + full-text query -> cosine similarity and text rank -> fused ranking -> passages
                                                                       ask_documents -> local model -> cited answer
 ```
@@ -211,12 +212,12 @@ question -> embedding + full-text query -> cosine similarity and text rank -> fu
   extracted details, or text changed, within about 10 seconds of an upload or
   edit; uploads never wait for it. Changing `EMBEDDING_DIMENSIONS` rebuilds the
   index.
-- **Similarity.** Passages are compared by **cosine similarity**, computed as
-  `1 - (embedding <=> query)` with pgvector's cosine distance and served by an
-  **HNSW** approximate-nearest-neighbour index (`vector_cosine_ops`), with
-  iterative scans so type and year filters still return enough passages.
+- **Similarity.** Passages are compared by **cosine similarity**, served by Neo4j's
+  **HNSW** approximate-nearest-neighbour vector index (`passage_embedding`, cosine), which
+  scores `(1 + cos) / 2`; Lexia reports the cosine itself. Type and year filters, and hidden
+  documents, are applied to the passages it returns.
 - **Hybrid ranking.** The default `hybrid` mode also ranks passages with
-  PostgreSQL full-text search (`ts_rank_cd`, matching any word of the
+  Neo4j full-text search (the `passage_text` Lucene index with the English analyzer, matching any word of the
   question), then fuses both lists with **Reciprocal Rank Fusion**: a passage
   scores `1 / (60 + rank)` in each list it appears in, and the sums decide the
   order. Meaning-based matching finds "tax deducted" in a Form 16; the text side
@@ -254,7 +255,7 @@ the apps** card asks every ten seconds.
 
 ## Users and separate storage
 
-Each person signs in with Google and has their own space in Luna Lexia: the schema `u_<id>` in the `lunalexia` database, and the folder `u_<id>` in the `luna_lexia_document_data` volume. It is created the first time they use the app. The owner adds, disables, and deletes people at Luna Sentia's `/admin`, and can hide this app from everyone else there; see [Users and separate storage](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#users-and-separate-storage).
+Each person signs in with Google and has their own space in Luna Lexia: their nodes in Luna Sentia's graph, each carrying their id as `user` (with a `(:User {id})` node for their settings), and the folder `u_<id>` in the `luna_lexia_document_data` volume. It is created the first time they use the app. The owner adds, disables, and deletes people at Luna Sentia's `/admin`, and can hide this app from everyone else there; see [Users and separate storage](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#users-and-separate-storage).
 
 ### Connecting an MCP client
 
@@ -262,7 +263,7 @@ Add `https://<your lexia MCP host>/mcp` to your client, such as Claude or ChatGP
 
 Each person connects their own Google Drive and Gmail, and import jobs, re-analysis, and semantic search run separately for each. Drive and Gmail access need Google's approval: while the Google client's consent screen is in Testing, add each person as a test user. Deleting someone removes their documents, public links, and stored Drive and Gmail tokens here; they revoke the access itself in their Google account.
 
-In the code, `mcp/app/core/tenancy.py` holds who the current request or job acts for, `mcp/app/data/tenants.py` creates and removes each person's schema, and `mcp/app/transport/luna_mcp.py` checks connector tokens and the private token on `/api/` routes. Code that does not say who it acts for raises `NoUserError` rather than reading anyone's data.
+In the code, `mcp/app/core/tenancy.py` holds who the current request or job acts for, `Graph.tenants` in `mcp/app/data/graph.py` marks and removes each person's data in the graph, every query names the person as `$user`, and `mcp/app/transport/luna_mcp.py` checks connector tokens and the private token on `/api/` routes. Code that does not say who it acts for raises `NoUserError` rather than reading anyone's data.
 
 ## Telling copies apart
 
@@ -275,117 +276,51 @@ layer, so only identical bytes count for it. Re-reading a document never moves i
 
 ## Data model
 
-### Database diagram
+### Graph diagram
 
-Each person's schema (`u_<id>` in the `lunalexia` database) holds these tables, drawn from the live database. Lines are foreign keys; a table without one is joined by value (a name, a date, an ID kept as text). `PK` marks primary keys, `FK` foreign keys, `UK` unique columns.
+Every person's data is in Luna Sentia's Neo4j graph (`luna-sentia-graph`), where Lexia signs in as `lunalexia`.
+Neo4j Community holds one database, so every node carries the person it belongs to as `user`, and every query
+names it. A document's extracted details are not a JSON column but facts: the details are a node labelled
+`Fact` and its schema class, and each row inside them (a card transaction, a pay line, a lab result) is a node of
+its own, linked to shared nodes such as the counterparty or the lab test, so questions across documents are short
+queries. The API still returns the same extracted JSON (`mcp/app/data/facts.py` converts both ways).
 
 ```mermaid
-erDiagram
-    document_chunks {
-        int8 chunk_id PK
-        uuid document_id FK, UK
-        int4 chunk_index UK
-        int4 page
-        text content
-        bpchar source_md5
-        text embedding_model
-        vector embedding
-        tsvector search_vector
-    }
-    document_metadata {
-        text name PK
-        uuid document_id
-        int8 size_bytes
-        bpchar content_sha256
-        text file_format
-        int4 page_count
-        text doc_type
-        text title
-        text summary
-        text_array tags
-        float4 confidence
-        jsonb extracted
-        text extraction_error
-        text_array review_flags
-        text financial_year
-        date document_date
-        text issuer
-        float8 primary_amount
-        text_array page_texts
-        text parser
-        text analysis_model
-        int4 schema_version
-        timestamptz created_at
-        timestamptz updated_at
-        tsvector search_vector
-        bool hidden
-        bool favorite
-        text public_url
-        int4 showcase_rank
-        text text_fingerprint
-    }
-    document_passwords {
-        int8 password_id PK
-        text label
-        text doc_type
-        text encrypted_password
-        timestamptz created_at
-        timestamptz last_worked_at
-        int4 times_worked
-    }
-    drive_connection {
-        bool singleton PK
-        text email
-        text encrypted_refresh_token
-        timestamptz connected_at
-    }
-    gmail_connection {
-        bool singleton PK
-        text email
-        text encrypted_refresh_token
-        timestamptz connected_at
-    }
-    import_items {
-        int8 item_id PK
-        uuid job_id FK
-        text source
-        text source_id
-        text content_md5
-        text name
-        text path
-        text outcome
-        text document_name
-        text error
-        timestamptz created_at
-        int4 position
-    }
-    import_jobs {
-        uuid job_id PK
-        text kind
-        text source
-        text status
-        int4 total
-        text error
-        timestamptz created_at
-        timestamptz started_at
-        timestamptz finished_at
-        jsonb request
-        text current_item
-        timestamptz current_started_at
-    }
-    lab_tests {
-        text test_key PK
-        text test_name
-        text about
-        text source
-        timestamptz updated_at
-    }
-    vault_config {
-        bool singleton PK
-        text public_base_url
-        timestamptz updated_at
-    }
-    import_jobs ||--o{ import_items : "job_id"
-    document_metadata ||--o{ document_chunks : "document_id"
+flowchart LR
+    Document -- PAGE --> Page
+    Document -- PASSAGE --> Passage
+    Document -- ISSUED_BY --> Organization
+    Document -- IN_YEAR --> FinancialYear
+    Document -- DETAILS --> Details["Fact: the document's details"]
+    Details -- TRANSACTIONS --> CardTransaction["Fact: CardTransaction"]
+    CardTransaction -- WITH --> Counterparty
+    Details -- "EARNINGS, DEDUCTIONS" --> LineItem["Fact: LineItem"]
+    Details -- COMPONENTS --> SalaryComponent["Fact: SalaryComponent"]
+    Details -- ENTRIES --> CapitalGainEntry["Fact: CapitalGainEntry"]
+    Details -- QUARTERLY_TDS --> TDSQuarter["Fact: TDSQuarter"]
+    Details -- CHAPTER_VIA_DEDUCTIONS --> SectionDeduction["Fact: SectionDeduction"]
+    Details -- RESULTS --> LabResult["Fact: LabResult"]
+    LabResult -- OF_TEST --> LabTest
+    Details -- MEDICATIONS --> Medication["Fact: Medication"]
+    ImportJob -- ITEM --> ImportItem
 ```
 
+| Node | Holds |
+| --- | --- |
+| `Document` | Name, title, summary, type, tags, financial year, date, issuer, flags, hidden and favorite, the model and schema version that read it, and its full-text search fields |
+| `Page`, `Passage` | Each page's parsed text; each passage's text and embedding, for semantic search |
+| `Fact` | Extracted details and their rows, labelled with their schema class |
+| `Counterparty`, `Organization`, `FinancialYear`, `LabTest` | Shared by every document of one person: who a payment was with, who issued a document, a year, a test with its explanation |
+| `SavedPassword`, `Connection` | PDF passwords and Drive and Gmail tokens, encrypted |
+| `ImportJob`, `ImportItem` | Drive and Gmail imports and the files in them |
+| `User` | Who has data here, and their settings (public base URL, counters) |
+
+Uniqueness is per person (for example `(user, name)` on `Document`, `(user, key)` on `Counterparty`); indexes and
+the full-text and vector indexes are created when the backend starts (`mcp/app/data/graph.py`).
+
+For example, the payees one person pays most often:
+
+```cypher
+MATCH (t:CardTransaction {user: 'owner'})-[:WITH]->(c:Counterparty)
+RETURN c.name, count(t) AS payments, sum(t.amount) AS total ORDER BY payments DESC LIMIT 10
+```

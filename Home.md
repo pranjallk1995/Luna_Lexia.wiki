@@ -2,7 +2,7 @@
 ![Docker Compose v2](https://img.shields.io/badge/Docker_Compose-v2-2496ED?logo=docker&logoColor=white)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Luna Sentia required](https://img.shields.io/badge/Luna_Sentia-required-111111?logo=ollama&logoColor=white)
-![PostgreSQL in Luna Sentia](https://img.shields.io/badge/PostgreSQL-in_Luna_Sentia-4169E1?logo=postgresql&logoColor=white)
+![Neo4j in Luna Sentia](https://img.shields.io/badge/Neo4j-in_Luna_Sentia-4581C3?logo=neo4j&logoColor=white)
 ![Docling included](https://img.shields.io/badge/Docling-included-5A3FC0)
 ![NVIDIA GPU optional](https://img.shields.io/badge/NVIDIA_GPU-optional-76B900?logo=nvidia&logoColor=white)
 ![Status: v1.5](https://img.shields.io/badge/Status-v1.5-2EA043)
@@ -60,7 +60,7 @@ others, ChatGPT corrects the extracted details of all five agreements, and the
 original PDFs are untouched. Amounts, document previews, tags, and chat names in
 the screenshot are blurred.
 
-> **Requires Luna Sentia, running and healthy:** Luna Lexia keeps its data in Luna Sentia's PostgreSQL (`luna-sentia-db`) and joins Sentia's `luna_sentia_network`; it has no database of its own. Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until its `postgres` and `ollama` services report healthy, as described under [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Sentia also serves the model: Lexia uses `huihui_ai/qwen3-vl-abliterated:8b-instruct` by default, which Sentia pulls with its other models.
+> **Requires Luna Sentia, running and healthy:** Luna Lexia keeps its data in Luna Sentia's Neo4j graph (`luna-sentia-graph`), as its own user `lunalexia`, and joins Sentia's `luna_sentia_network`; it has no database of its own. Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until its `graph` and `ollama` services report healthy, as described under [Start](https://github.com/pranjallk1995/Luna_Lexia/wiki/Getting-Started#start). Sentia also serves the model: Lexia uses `huihui_ai/qwen3-vl-abliterated:8b-instruct` by default, which Sentia pulls with its other models.
 
 ## Web UI
 

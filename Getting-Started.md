@@ -34,16 +34,17 @@ listed in [Luna Sentia's Releases](https://github.com/pranjallk1995/Luna_Sentia#
 ## Start
 
 Start [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) first and wait until it is healthy. Sentia runs
-the PostgreSQL server that holds Lexia's `lunalexia` database, serves the models,
+the Neo4j graph that holds Lexia's data (Lexia signs in as its own user, `lunalexia`), serves the models,
 and creates the shared `luna_sentia_network` every Luna app joins. Lexia has no
 database of its own: started before Sentia is healthy, it cannot reach its
 data and keeps restarting until it can.
 
 ```sh
 cd ../Luna_Sentia
-docker compose up -d --wait postgres ollama adminer
-docker compose run --rm postgres-init   # creates the lunalexia role and database
-docker compose ps                       # postgres and ollama must show (healthy)
+docker compose up -d --wait postgres graph ollama adminer
+docker compose run --rm postgres-init
+docker compose run --rm graph-init      # creates Lexia's graph user, lunalexia
+docker compose ps                       # postgres, graph and ollama must show (healthy)
 ```
 
 See [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#is-sentia-healthy) if they do not.
@@ -55,8 +56,8 @@ A fresh clone needs no `.env`: `luna.sh start` runs Lexia with localhost default
 To change them, create a private `.env` from `.env.example`:
 
 ```dotenv
-# Must equal LUNALEXIA_DB_PASSWORD in Luna_Sentia/.env
-POSTGRES_PASSWORD=replace-with-a-private-database-password
+# Lexia's user on Sentia's graph; must equal LUNALEXIA_GRAPH_PASSWORD in Luna_Sentia/.env
+GRAPH_PASSWORD=replace-with-a-private-graph-password
 DOCUMENT_MODEL=huihui_ai/qwen3-vl-abliterated:8b-instruct
 PAGE_IMAGES_WITH_TEXT=true
 DOCLING_DEVICE=auto
@@ -106,16 +107,29 @@ parsing works without internet access.
 
 | Setting | Default |
 | --- | --- |
-| Database | `lunalexia` |
-| Username | `lunalexia` |
-| Password | `lunalexia-dev` |
-| Database host inside Docker | `luna-sentia-db` |
+| Graph | Luna Sentia's Neo4j, `bolt://luna-sentia-graph:7687` (`GRAPH_URL`) |
+| Username | `lunalexia` (`GRAPH_USER`) |
+| Password | `lunalexia-dev` (`GRAPH_PASSWORD`) |
 
 Analysis takes about 10–40 seconds per document, almost all of it the two model
-calls to Sentia; Docling parses a page in well under a second on the GPU. Inspect
-the database with
-[Adminer in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#database-ui)
-using server `luna-sentia-db`.
+calls to Sentia; Docling parses a page in well under a second on the GPU. Explore the graph in
+[Neo4j Browser in Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#graph-ui) at
+<http://localhost:19474>; every node carries the person it belongs to as `user`, for example
+`MATCH (d:Document {user: 'owner'}) RETURN d.title, d.doc_type`.
+
+### Upgrading from Lexia 2.x
+
+Lexia 2.x kept its data in Sentia's PostgreSQL (`lunalexia`). Upgrade Sentia first (it brings the graph), then copy
+the data into the graph once, from the running MCP container (PostgreSQL is only read; document IDs, and so public
+links, are kept, and current embeddings are copied rather than made again):
+
+```sh
+docker exec <luna_lexia_mcp container> sh -c 'pip install -q "psycopg[binary]" && \
+  POSTGRES_URL=postgresql://lunalexia:<LUNALEXIA_DB_PASSWORD>@luna-sentia-db:5432/lunalexia \
+  PYTHONPATH=/workspace/mcp python scripts/postgres_to_graph.py'
+```
+
+A person who already has documents in the graph is skipped; `--fresh` empties the graph first.
 
 ### Documents from Luna Socia
 
